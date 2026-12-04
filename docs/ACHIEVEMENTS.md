@@ -16,6 +16,13 @@ New to the game? Read [GUIDE.md](GUIDE.md) first.
 > The eleven left: the challenges of BN1, 3, 7, 9, 10 and 12, NeuroFlux 255, Hacking
 > 100,000, Intelligence 255, 100,000 unspent Bladeburner skill points and Massive debt.
 > `campaign.order` follows that goal; the rest of this page still describes all of them.
+>
+> **2026-12-04, game v3.0.2:** 89 of the 98 held (BN1 and BN3 challenges done). v3.0.2 has 109
+> achievements, 98 on Steam - The Void, its one addition, is `NotInSteam`. Checked against the
+> installed build's own source: no achievement condition changed, and nothing the repo calls
+> was removed from the API. BN9's challenge run now finishes through the Bladeburner black
+> ops (`bn9/challenge.js`) and banks the 100,000 unspent skill points on the way: the hacking
+> finish stood at 1,459 of 6,000 after 112 hours.
 
 As of the save of 2026-10-23, in **BN14.1** (about 60 hours in):
 
@@ -25,8 +32,8 @@ As of the save of 2026-10-23, in **BN14.1** (about 60 hours in):
 - Source-Files: 1.3, 2.1, 3.3, 4.3, 5.3, 6.1, 7.3, 9.3, 10.3, 13.1. Never finished: BN8,
   11, 12, 14 (in progress), 15.
 
-The game here is **v3.0.1**; this plan was checked against the newer `dev` source,
-which adds **The Void** - not earnable until the game updates.
+The game here is **v3.0.2** since 2026-12-04 (it was v3.0.1 when this page was written). v3.0.2
+adds **The Void** (`run tools/void.js`; not a Steam achievement) - see the note below.
 
 Cheapest still open, in this order: **Ten Steps Ahead** (the Go helper's streak focus, on in BN14 - hours), **Massive debt**
 (`tools/debt.js`, 13 idle hours at a node's end).
@@ -279,7 +286,7 @@ because it only buys what pays back.
 | --- | --- | --- |
 | Wolf of Wall Street | $1e15 stock profit inside one node. | BN8 is where the trader runs longest and with the whole bankroll; three BN8 runs are on the plan. If none gets there, hold one open. |
 | Smart! | Intelligence 255 (148 today - about 28 times the experience). | Comes with everything else on this page: finishing nodes, grafting, black ops. Not worth a detour. |
-| You should really spend those... | 100,000 Bladeburner skill points unspent. | Put `bladeburner.skillPointBank: 100_000` in a Bladeburner node's BITNODE entry (BN6 or BN7 - rank x1 / x0.6) and turn **FINISH off**: the bank only holds points once the black ops are done or Operation Daedalus is ready and *held*, and a node whose finish is on ends the moment Daedalus is done. Then about 300,000 more rank. Not set anywhere today (the money run's copy has no Bladeburner to act on). |
+| You should really spend those... | 100,000 Bladeburner skill points unspent. | Collected in **BN9's challenge run** (rank x0.9, the mildest Bladeburner node left on the campaign): `CHALLENGE[9]` sets `bladeburner.skillPointBank: 100_000`, and with a bank set a finishing run holds Operation Daedalus until 100,000 points stand unspent - about 300,000 rank past the point it is ready - then lets the node end (`lib/blade-daemon.js` `bankPending`; it gives up after `skillPointBankMaxMs`, 36 hours). The points only bank once Daedalus is ready and held. In any other Bladeburner node, put the same key in its BITNODE entry. |
 | Ten Steps Ahead | Ten IPvGO wins in a row against Illuminati (no faction needed). | The Go helper's **streak focus** (`go.streak`, on in BN14): every game goes to Illuminati until the streak lands - the achievement list or the game's own highest-streak record says when - then the rotation resumes. Streaks are kept per opponent, so nothing else breaks one but a loss, a board abandoned mid-game, or an aug install. Daedalus plays Illuminati's move 90% of the time and the helper beat it 114-14 in BN14, so expect hours. |
 | Make your Own Network | 50 backdoored dark net servers at once (stasis-linked ones do not count). | Any node: DarkscapeNavigator.exe ($50m on the dark web, $30m at Chongqing's Shadowed Walkway) opens the dark net. Not automated. |
 | Into the Depths | The Sword installed: the sixth dark net lab's prize (seventh in BN15). | The labs need BN15 or SF15, and each lab's prize is chosen by what is *installed* - six lab clears with an install after each, in one node. Not automated. |
@@ -290,7 +297,7 @@ because it only buys what pays back.
 | --- | --- |
 | Massive debt ($1b in debt) | Classes charge without checking your balance. `run tools/debt.js` (dry run) explains; `--go` unassigns the gang, sets corporation dividends to 0 (income `killall` does not stop), and puts you and every sleeve in Powerhouse Gym - about 13 hours with eight sleeves. It gives up if the balance keeps rising. End of a node, FINISH off - the BN10 challenge's manual finish is the natural slot. |
 | IPvGO anticheat | Get ejected for cheating: a failed cheat, after any earlier cheat attempt in the same game, has a 10% chance. The cheat API needs SF14.2, or BN14 with SF14.1 already held (`checkCheatApiAccess`) - so not in a first BN14 run, and never in the BN14 challenge run (a cheat voids it). The `[14, 3]` run, or any node after it. Not automated. |
-| The Void | Not in v3.0.1 (added after it). Then `run tools/void.js`. The Void is a location with no city that grants it when its page opens; `singularity.goToLocation("The Void")` opens it from anywhere. By hand: Ishima > "0x6C1" (the glitch), wait about 25 seconds. |
+| The Void | In the game since v3.0.2; not a Steam achievement. `run tools/void.js`. The Void is a location with no city that grants it when its page opens; `singularity.goToLocation("The Void")` opens it from anywhere. By hand: Ishima > "0x6C1" (the glitch), wait about 25 seconds. |
 | UNACHIEVABLE | Edit the save - see the note in section 1. |
 
 ---

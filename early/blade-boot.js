@@ -18,9 +18,11 @@
 // Bladeburner actions repeat by themselves, so the slot stays productive until
 // bn6/daemon.js's action loop (lib/bladeburner.js) takes over.
 //
-// Args: [0] the current BitNode (the driver passes it; getResetInfo is 1GB).
+// Args: [0] the current BitNode (the driver passes it). Resolved for the run in
+// hand (lib/config.js forHelper), so a challenge run that turns Bladeburner on
+// - BN9's - is trained for too.
 
-import { CONFIG, forNode } from "../lib/config.js";
+import { CONFIG, forHelper } from "../lib/config.js";
 import { emitEvent } from "../lib/events.js";
 
 // GymType ids for gymWorkout next to the player.skills field each trains.
@@ -34,7 +36,7 @@ const STATS = [
 /** @param {NS} ns */
 export async function main(ns) {
   ns.disableLog("ALL");
-  const B = forNode(Number(ns.args[0] ?? 0)).bladeburner;
+  const B = forHelper(Number(ns.args[0] ?? 0), ns.getResetInfo()).bladeburner;
   if (!B.enabled) {
     ns.tprint("blade-boot.js: Bladeburner is off for this BitNode (CONFIG.bladeburner.enabled) - exiting.");
     return;

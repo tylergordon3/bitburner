@@ -22,7 +22,7 @@ const CO = CONFIG.corp;
 // ── Which nodes run a corp ───────────────────────────────────────────────────
 
 test("nodes where a corp cannot pay back neither found one nor run one - they cash out", () => {
-  for (const node of [5, 6, 7, 10, 14]) {
+  for (const node of [5, 6, 7, 9, 10, 14]) {
     const c = forNode(node).corp;
     assert.equal(c.enabled, false, `BN${node} founds no corp`);
     assert.equal(c.cashOut, true, `BN${node} sells an existing corp's shares`);

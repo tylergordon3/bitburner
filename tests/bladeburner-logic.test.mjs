@@ -222,7 +222,8 @@ test("REGRESSION: the helpers resolve their knobs per node, so BN7's skill weigh
   // and the daemon must pass it.
   const read = f => readFileSync(new URL(`../lib/${f}`, import.meta.url), "utf8");
   for (const f of ["bladeburner.js", "blade-upkeep.js"]) {
-    assert.match(read(f), /B = forNode\(Number\(ns\.args\[0\] \?\? 0\)\)\.bladeburner/, f);
+    // (through forHelper: forNode(n) outside a challenge run - tests/bn9-challenge)
+    assert.match(read(f), /forHelper\(Number\(ns\.args\[0\] \?\? 0\), ns\.getResetInfo\(\)\)/, f);
   }
   const daemon = read("blade-daemon.js");
   assert.match(daemon, /script: cfg\.paths\.bladeburner, optional: false, args: \[node\]/);

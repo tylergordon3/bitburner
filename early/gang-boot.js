@@ -66,7 +66,7 @@ export async function main(ns) {
 
   const members = ns.gang.getMemberNames();
   for (const name of members) {
-    ns.gang.setMemberTask(name, G.bootTask);
+    ns.gang.setMemberTask(name, /** @type {any} */ (G.bootTask));
   }
 
   ns.tprint(`gang-boot: ${faction} gang created, ${members.length} member(s) on "${G.bootTask}". Handing off to daemon/lib/gang.js.`);
