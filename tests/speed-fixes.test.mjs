@@ -196,7 +196,10 @@ test("buyAugs: nothing is bought once The Red Pill is installed in a hacking nod
 // ── Which daemons the core hoards for, and which nodes end on hacking ────────
 
 test("coreHoardWanted: every runDaemon node but the four with a floor of their own", () => {
-  assert.equal(coreHoardWanted({}, forNode(1), "/bn1/daemon.js"), true);
+  // BN1 is the trophy run (Bladeburner engine, its own floor); bn1/daemon.js
+  // on the plain config still gets the core's hoard.
+  assert.equal(coreHoardWanted({}, forNode(4), "/bn1/daemon.js"), true);
+  assert.equal(coreHoardWanted({}, forNode(1), "/bn1/trophy.js"), false);
   assert.equal(coreHoardWanted({}, forNode(11), "/bn11/daemon.js"), true);
   assert.equal(coreHoardWanted({}, forNode(2), "/bn2/daemon.js"), true);
   assert.equal(coreHoardWanted({}, forNode(8), "/bn8/daemon.js"), false);
@@ -207,8 +210,9 @@ test("coreHoardWanted: every runDaemon node but the four with a floor of their o
 });
 
 test("hackingFinishes: the world daemon nodes yes, the black-ops nodes no", () => {
-  for (const n of [1, 2, 3, 4, 5, 8, 9, 10, 11, 12]) assert.equal(hackingFinishes(forNode(n)), true, `BN${n}`);
-  for (const n of [6, 7, 13, 14]) assert.equal(hackingFinishes(forNode(n)), false, `BN${n}`);
+  for (const n of [2, 3, 4, 5, 8, 9, 10, 11, 12]) assert.equal(hackingFinishes(forNode(n)), true, `BN${n}`);
+  // BN1 is the trophy run: the Bladeburner engine, never finished by hacking.
+  for (const n of [1, 6, 7, 13, 14]) assert.equal(hackingFinishes(forNode(n)), false, `BN${n}`);
 });
 
 test("clearStaleState: the hold's snapshot and the Go focus do not outlive the daemon", () => {

@@ -17,12 +17,15 @@ const bn12 = forNode(12).corp;
 const at = (o = {}) => ({ money: 0, incomePerMs: 0, nodeAgeMs: HOUR, wantedAt: NOW - 5_000, now: NOW, ...o });
 const perHour = dollars => dollars / HOUR;
 
-test("BN12 holds for the seed and founds without a cushion; no other node does", () => {
+test("BN12 and the trophy run hold for the seed and found without a cushion; no other node does", () => {
   assert.equal(bn12.seedHoard.enabled, true);
   assert.equal(bn12.selfFundBuffer, 1, "corp-create founds at $150b, not $450b");
   assert.equal(CONFIG.corp.seedHoard.enabled, false);
   assert.equal(CONFIG.corp.selfFundBuffer, 3);
-  for (const n of [1, 3, 7, 9, 10]) assert.equal(forNode(n).corp.seedHoard.enabled, false, `BN${n}`);
+  for (const n of [3, 7, 9, 10]) assert.equal(forNode(n).corp.seedHoard.enabled, false, `BN${n}`);
+  // The trophy run (CONFIG.moneyRunNode, BN1): the corp is its engine too.
+  assert.equal(forNode(CONFIG.moneyRunNode).corp.seedHoard.enabled, true);
+  assert.equal(forNode(CONFIG.moneyRunNode).corp.selfFundBuffer, 1);
 });
 
 test("corpSeedHold: the seed is held once income fills it within the horizon", () => {

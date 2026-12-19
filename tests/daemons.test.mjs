@@ -29,7 +29,11 @@ test("every BitNode entry names a daemon that exists and loads", async () => {
 test("every bnN folder is registered, so the driver boots the daemon it was written for", () => {
   const folders = readdirSync(ROOT).filter(d => /^bn\d+$/.test(d)).map(d => Number(d.slice(2)));
   for (const node of folders) {
-    assert.equal(forNode(node).paths.daemon, `/bn${node}/daemon.js`, `bn${node}/ is not in BITNODE`);
+    // The trophy run's node plays bn1/trophy.js (MONEY_RUN); bnN/daemon.js is
+    // still what its BITNODE entry names.
+    const want = node === CONFIG.moneyRunNode ? forNode(node).paths.daemon : `/bn${node}/daemon.js`;
+    assert.equal(forNode(node).paths.daemon, want, `bn${node}/ is not in BITNODE`);
+    assert.equal(BITNODE[node]?.paths?.daemon, `/bn${node}/daemon.js`, `bn${node}/ is not in BITNODE`);
   }
 });
 

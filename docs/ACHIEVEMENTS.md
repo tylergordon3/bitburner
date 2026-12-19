@@ -9,6 +9,15 @@ New to the game? Read [GUIDE.md](GUIDE.md) first.
 
 ## Where things stand
 
+> **2026-12-19: 92 of the 98 Steam achievements held** (94 in game). SF12 is at 50, so the
+> BN12 challenge is done and every node starts on NeuroFlux 50; BN1, 3, 7 and 9 challenges
+> are done too (BN9 ended on hacking at 125h, so its skill-point bank never happened). Left,
+> in order: the **BN10 challenge** (in hand - you backdoor w0r1d_d43m0n at the end), then the
+> **trophy run** in BN1 for NeuroFlux 255, Power Overwhelming, the 100,000 skill-point bank,
+> Smart! and Massive debt - see section 4. The HUD's ACHIEVE tab now shows only the Steam
+> set: the count out of 98 and the ones left in this order (STEAM_ROUTE in
+> `lib/achievements-logic.js`).
+
 > **2026-11-25: the goal is now the 98 Steam achievements, not all 108 in the game.** The
 > game marks ten achievements `NotInSteam` (`src/Achievements/Achievements.ts`, v3.0.1):
 > SF13.1, SF14.1, SF15.1, "More BitNodes, please!", the BN14 and BN15 challenges, both
@@ -42,7 +51,7 @@ To see the current list at any time:
 
 | Where | What |
 | --- | --- |
-| HUD, **ACHIEVE** tab | The campaign's next steps and every planned achievement still missing. The daemon reads them out of the save with [`lib/achievements.js`](../lib/achievements.js) (Netscript has no achievement API; `singularity.getSaveData` does have the save). |
+| HUD, **ACHIEVE** tab | The campaign's next steps, the Steam count (of 98) and the Steam achievements still missing, in route order. The daemon reads them out of the save with [`lib/achievements.js`](../lib/achievements.js) (Netscript has no achievement API; `singularity.getSaveData` does have the save). |
 | `node offline/achievements.mjs` | The same list from the newest save file, without the game. |
 
 The 37 fall into five groups (the exploits are done). In the order worth doing them:
@@ -236,47 +245,33 @@ BitVerse screen) moves on and the step stays open for later.
 
 ---
 
-## 4. The money run
+## 4. The money run, now the trophy run
 
-Ten achievements need more money than any ordinary run sees, and all of them fall out of the
-same thing: a corporation left to grow for days.
+> **2026-12-19:** every money-run achievement but NeuroFlux 255 and Power Overwhelming is
+> held, so the money run became the **trophy run**: one ordinary BN1 entry after the BN10
+> challenge, for the five Steam achievements no node is tied to. `moneyRunNode: 1` arms
+> it; an ordinary BN1 entry then plays `bn1/trophy.js` with the `MONEY_RUN` overlay (a BN1
+> challenge run does not). Untested in a live game - watch the first one.
 
-| Achievement | Needs |
-| --- | --- |
-| Lobbying is great! | The Government Partnership corporation unlock. |
-| Small town | One division with 3,000 employees (six offices of 500). |
-| Full network | All 20 hacknet servers (SF9). |
-| That's the new limit | One hacknet server fully upgraded: level 300, 8,192GB, 128 cores, cache 15. The last cores cost about $1e30. |
-| It's time to install | 40 augmentations queued at once. Every NeuroFlux level bought is its own queue entry, so NeuroFlux can fill it. Each queued aug multiplies the next one's price by 1.9 (1.767 with SF11.3) - except Shadows of Anarchy augs, which neither pay nor raise it (in game v3.0.1; the next release exempts the dark net lab augs too). |
-| I asked for this | 100 different augmentations installed in one node. |
-| Neuroflux is love... | NeuroFlux Governor level 255 installed. Cost and reputation both grow 14% a level and the level resets every node. |
-| Download more ram | Home RAM at 2^30 GB. The last doubling is about $1e19. |
-| Here comes the money! | $1e18 in hand. |
-| Power Overwhelming | Hacking level 100,000 - the multiplier NeuroFlux 255 brings, in a node that does not cut hacking levels. |
+**Why BN1.** Every multiplier is 1 (hacking level, corporation valuation, hacknet
+production, Bladeburner rank), and its challenge is already done.
 
-**Where.** A node where the corporation is at full strength and hacking levels are not cut:
-BN1 (every multiplier 1) is the cleanest, as an extra run that is *not* the BN1 challenge
-(which caps home RAM); BN2.3 (corporation softcap 0.9, hacking level 0.8) costs no extra
-entry. BN12 holds the softcap at 0.8 at every level, and BN3's challenge forbids the corp.
+**The phases** ([`lib/trophy-logic.js`](../lib/trophy-logic.js), run by the Bladeburner
+engine, [`lib/blade-daemon.js`](../lib/blade-daemon.js)):
 
-**How.** `moneyRunNode` in `lib/config.js` names the node; that node is then played with the
-`MONEY_RUN` overlay (same file):
+| Phase | What happens | Earns |
+| --- | --- | --- |
+| build | An ordinary run with the corporation as the engine (its $150b seed held for early, the growth loop on) and the ordinary install policy. Bladeburner runs beside the aug flow on The Blade's Simulacrum (SF7.3). Once no real aug is left, NeuroFlux's reputation is bribed with corp funds (`augs.install.neuroFluxBribe`: 40 levels ahead, and for the whole way to 255) and the levels install in batches. | Neuroflux is love... |
+| finale | NeuroFlux 255 installed: no more installs or aug buying. The hacknet fleet is bought out, every hash goes to Improve Studying (no cap), you study at ZB, and Operation Daedalus stays held, so Bladeburner skill points bank (`bladeburner.skillPointBank`). | Power Overwhelming (every hacking aug + NeuroFlux 255 is ~x370: ~2.4m hacking exp), You should really spend those... |
+| hold | Once hacking 100,000 and the bank are in (each waited for at most `trophy.hackingWaitMs` / `bankWaitMs`), the daemon hands over to `tools/study-hold.js --go --debt --stop-helpers --then-driver`: helpers stopped, all cash donated, gang and dividends off, you and every sleeve in ZB Algorithms until intelligence 255 and -$1b, then the bot restarts itself. | Smart!, Massive debt |
 
-- the bot never finishes the node - you backdoor `w0r1d_d43m0n` yourself when the list is done;
-- installs wait for 40 queued augmentations and for nothing else;
-- hacknet servers are bought whether or not they pay back (10% of spare cash);
-- the corporation's growth loop is on (it is by default after round 4 anyway);
-- Bladeburner banks 100,000 skill points once its black ops are done - which does
-  nothing in BN1 or BN2, where Bladeburner is off (`bladeburner.enabled`). See Grinds.
+Estimates (mine, unmeasured): build ~8-12h (BN12's corp solved money in 6-8h), finale a few
+hours unless the bank needs longer (up to 24h before the hold goes ahead without it; the
+bank keeps filling after), hold ~19h (intelligence alone is 4-8h with a full fleet; the
+debt from $0 is the long pole).
 
-The corporation side was rebuilt on 2026-10-04: after round 4 it now runs a growth loop
-(`corp.growth`) with no seat or level ceilings. In a model of the game's formulas it passes
-3,000 Tobacco employees about 150 cycles after round 4, reaches $1e30/s profit after about
-310, and puts $3e30 in your hand shortly after. That is a model, not a live run - watch
-the CORP card's Growth line and `run tools/corp-status.js` on the first one. The corp also
-banks for the two dividend-tax unlocks now (the second is "Lobbying is great!"). The
-hacknet half is unchanged: outside this overlay the fleet stops at about nine servers,
-because it only buys what pays back.
+**By hand**, any time: `run tools/study-hold.js` reports and estimates without changing
+anything.
 
 ---
 

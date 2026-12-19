@@ -2,7 +2,7 @@
 // Unit tests for lib/sleeves-logic.js, the pure decisions behind lib/sleeves.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignmentOrder, wantsAugRecovery, nextBatchCost, weakestPlayerStat } from "../lib/sleeves-logic.js";
+import { assignmentOrder, wantsAugRecovery, nextBatchCost, weakestPlayerStat, noSleeveExp, crimeMinChanceFor } from "../lib/sleeves-logic.js";
 import { CONFIG } from "../lib/config.js";
 
 test("sleeves giving a contract up are reassigned first", () => {
@@ -43,4 +43,19 @@ test("the gym trains the player's weakest combat stat", () => {
   assert.equal(weakestPlayerStat({ strength: 2302, defense: 1948, dexterity: 2314, agility: 1087 }), "agi");
   assert.equal(weakestPlayerStat({ strength: 10, defense: 20, dexterity: 30, agility: 40 }), "str");
   assert.ok(CONFIG.sleeves.gymStats.includes(weakestPlayerStat({ strength: 5, defense: 1, dexterity: 5, agility: 5 })));
+});
+
+test("a run without sleeve exp drops the training bar (BN10 challenge)", () => {
+  // The BN10 challenge save of 2026-12-19: all eight sleeves at Powerhouse,
+  // stats pinned at 1 by disableSleeveExpAndAugmentation, $2,400/s each.
+  const challenge = { bitNodeOptions: { disableSleeveExpAndAugmentation: true } };
+  assert.equal(noSleeveExp(challenge), true);
+  assert.equal(noSleeveExp({ bitNodeOptions: { disableSleeveExpAndAugmentation: false } }), false);
+  assert.equal(noSleeveExp({}), false);
+  assert.equal(noSleeveExp(null), false);
+  const o = { crimeMinChance: 0.5, karmaMinChance: 0.05 };
+  assert.equal(crimeMinChanceFor("money", o), 0.5);
+  assert.equal(crimeMinChanceFor("karma", o), 0.05);
+  assert.equal(crimeMinChanceFor("money", o, true), 0);
+  assert.equal(crimeMinChanceFor("karma", o, true), 0);
 });

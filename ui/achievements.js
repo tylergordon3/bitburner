@@ -1,8 +1,8 @@
 // ui/achievements.js
 //
-// The ACHIEVE dashboard cards: where the campaign goes next, and which of the
-// achievements that take planning are still missing, with the one-line how for
-// each. Reads globalThis.gordAchievements (published by lib/achievements.js from
+// The ACHIEVE dashboard cards: where the campaign goes next, and the STEAM
+// achievements still missing (98 of the game's 109 are on Steam), in the order the
+// route takes them (STEAM_ROUTE), with where and how. Reads globalThis.gordAchievements (lib/achievements.js, from
 // the save - Netscript has no achievement API) and globalThis.gordCampaign (the
 // daemon's plan, lib/daemon-lib.js plannedNextNode).
 //
@@ -10,7 +10,7 @@
 
 import { card, label, statRow, el } from "./dashboard-lib.js";
 import { CONFIG, CHALLENGE, forNode, isChallengeRun } from "../lib/config.js";
-import { ACHIEVEMENT_PLAN, missingByGroup } from "../lib/achievements-logic.js";
+import { steamProgress } from "../lib/achievements-logic.js";
 import { levelMap, ownedLevelOf, runOverrides, sourceFileLevel } from "../lib/capabilities.js";
 
 // Steps of the plan shown ahead of the current one; the rest is a count.
@@ -30,22 +30,43 @@ export function extraCards(ns, C) {
     cards.push(card(C, "ACHIEVEMENTS", [label(C, `Could not read the save: ${published.error || "unknown error"}`)]));
     return cards;
   }
-  const groups = missingByGroup(published.ids);
-  const missing = groups.reduce((sum, g) => sum + g.items.length, 0);
-  const total = Object.keys(ACHIEVEMENT_PLAN).length;
-  cards.push(card(C, "ACHIEVEMENTS", [
-    statRow(C, ">", `${published.ids.length} held`, `${missing} of the ${total} planned ones to go`, missing ? C.yellow : C.green),
-    statRow(C, ">", "SF-1 exploits", `${(published.exploits ?? []).length} of 11`, C.blue),
-    label(C, "tools/exploits.js earns the exploits; docs/ACHIEVEMENTS.md has the plan for the rest."),
+  // The Steam set only (98 of the game's 109 - lib/achievements-logic.js).
+  const steam = steamProgress(published.ids);
+  const left = steam.todo.length;
+  cards.push(card(C, "STEAM ACHIEVEMENTS", [
+    statRow(C, ">", `${steam.held} of ${steam.total} held`, left ? `${left} to go` : "all of them", left ? C.yellow : C.green),
+    statRow(C, ">", "In the game", `${published.ids.length} held (11 have no Steam twin)`, C.dim),
   ]));
-  for (const group of groups) {
-    cards.push(card(C, group.label, group.items.map(a =>
-      el("div", { style: { marginBottom: "5px" } },
-        el("div", { style: { fontSize: "12px", color: C.blue } }, a.name),
-        el("div", { style: { fontSize: "11px", color: C.dim } }, a.how),
-      ))));
-  }
+  if (left) cards.push(routeCard(C, steam.todo, trophyLive(reset)));
   return cards;
+}
+
+/** The trophy run's live phase, when this node is one and its daemon is publishing. */
+function trophyLive(reset) {
+  const t = globalThis.gordTrophyState;
+  return t && t.node === reset?.lastNodeReset && Date.now() - (t.updatedAt ?? 0) < 5 * 60_000 ? t : null;
+}
+
+/**
+ * The missing Steam achievements in the order they come, numbered, each with
+ * where it is earned and how. In the trophy run the live phase is marked.
+ * @param {any} C @param {ReturnType<typeof steamProgress>["todo"]} todo @param {any} trophy
+ */
+function routeCard(C, todo, trophy) {
+  const rows = [];
+  if (trophy) {
+    rows.push(statRow(C, "*", "Trophy run", `${trophy.phase}${trophy.waiting?.length ? ` - ${trophy.waiting.join(", ")}` : ""}`, C.green));
+  }
+  todo.forEach((a, i) => {
+    const live = !!trophy && !!a.phase && a.phase === trophy.phase;
+    rows.push(el("div", { style: { marginBottom: "6px" } },
+      el("div", { style: { fontSize: "12px", color: live ? C.green : C.blue } },
+        `${i + 1}. ${a.name}`,
+        el("span", { style: { color: C.dim } }, `  - ${a.stage}${a.phase ? ` (${a.phase})` : ""}`)),
+      el("div", { style: { fontSize: "11px", color: C.dim } }, a.how),
+    ));
+  });
+  return card(C, "ROUTE", rows);
 }
 
 /**
@@ -84,13 +105,19 @@ function planCard(C, reset, published) {
       ? (plan.override > 0 ? `BN${plan.override} (your choice)` : "halt (your choice)")
       : plan.waiting ? "waiting for the save to be read"
       : plan.node > 0 ? `BN${plan.node}${plan.challenge ? " as its challenge run" : ""}`
-      : "plan complete - you choose";
+      : CONFIG.moneyRunNode > 0 && Number(reset.currentNode) !== CONFIG.moneyRunNode
+        ? `plan complete - enter BN${CONFIG.moneyRunNode} for the trophy run`
+        : "plan complete - you choose";
     rows.push(statRow(C, ">", "After this node", next, plan.waiting ? C.yellow : C.green));
   }
   for (const step of steps.slice(0, STEPS_SHOWN)) {
     rows.push(statRow(C, step.inHand ? "*" : "-", step.text, step.inHand ? "this run earns it" : "", step.inHand ? C.green : C.dim));
   }
   if (steps.length > STEPS_SHOWN) rows.push(label(C, `...and ${steps.length - STEPS_SHOWN} more steps (campaign.order in lib/config.js).`));
-  if (steps.length === 0) rows.push(label(C, "Every step of campaign.order is done."));
+  if (steps.length === 0) {
+    rows.push(label(C, CONFIG.moneyRunNode > 0
+      ? `Every step of campaign.order is done - the rest is the trophy run in BN${CONFIG.moneyRunNode} (see ROUTE).`
+      : "Every step of campaign.order is done."));
+  }
   return card(C, "CAMPAIGN", rows);
 }
