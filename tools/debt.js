@@ -1,133 +1,102 @@
 // tools/debt.js
 //
-// The "Massive debt" achievement: be $1b in debt. Almost everything in the game
-// checks your balance before it charges you; classes do not (src/Work/ClassWork.tsx
-// charges per cycle with no check). So: get the balance near zero, stop earning,
-// and put the player and every sleeve in the dearest gym there is - Powerhouse,
-// $2,400 a second each ($2,160 once its server is backdoored).
+// The "Massive debt" achievement: be $1b in debt. Everything in the game checks
+// your balance before it charges you - shops, casino, stocks - except classes
+// (bitburner-src v3.0.2 Work/ClassWork.tsx charges per cycle, no check). The
+// dearest is Powerhouse Gym: $2,400 a second a head, so you and eight sleeves
+// burn $21,600 a second and are $1b down in ~13 hours.
 //
-// That is about 13 hours with eight sleeves, during which the bot must NOT be
-// earning - so this is a thing to do at the END of a node (everything bought,
-// The Red Pill installed, FINISH toggled off in the HUD) or at the very start of
-// one, not in the middle.
+// Nothing may earn meanwhile, and an ordinary node cannot manage that. With
+// Source-File 9.3 every node STARTS with a free hacknet server (Prestige.ts), and
+// once the hash store is full the game sells the overflow for cash by itself
+// (HacknetHelpers.tsx processAllHacknetServerEarnings) - no script involved, no
+// way to turn it off, and even a small fleet makes ten times what classes burn.
+// Two BN1 entries on 2026-12-21 failed on exactly that.
 //
-// Run:  killall
-//       run tools/debt.js                 report what it would do, change nothing
-//       run tools/debt.js --go            start (asks nothing more)
-//       run tools/debt.js --go --dump "Daedalus"
-//                                         first DONATE ALL MONEY to that faction
-//                                         (needs donations unlocked there). Money
-//                                         given away is gone - this is the point.
-// Afterwards: killall; run /early/driver.js
+// So this has an entry of its own: BN1 with hacknet servers, gang, corporation
+// and Bladeburner disabled (DEBT_ENTRY in lib/config.js). Nothing there earns, you
+// start with ~$1,000, and everyone is already in Sector-12, where the gym is.
 //
-// `killall` stops the scripts, not the game's own income: gang members keep the
-// task they were given and a public corporation keeps paying its dividend. So
-// --go also unassigns every gang member and sets the dividend to 0, then watches
-// the balance - if it keeps RISING (some income this cannot see), it stops and
-// says so rather than sit in the gym for ever.
+//   run /tools/debt.js            say what it would do, change nothing
+//   run /tools/debt.js --enter    b1t_flum3 into that BN1 and start. This ENDS the
+//                                 node you are in: no Source-File for it, and its
+//                                 money, augs and corporation are gone. Sleeves,
+//                                 intelligence and achievements stay.
 //
-// RAM: Singularity (travel, gym, donate) + sleeve calls - ~25GB at SF4.3 - plus
-// gang (2.5GB) and corporation.issueDividends (20GB).
+// After the jump the game starts this script again by itself (no args), and it
+// puts everyone in the gym and keeps them there. early/driver.js knows the run
+// too (isDebtRun) and starts this instead of the bot, so running it by habit does
+// no harm. The debt also grows while the game is closed.
+//
+// RAM: ~34GB (b1tflum3 16, sleeves 12); a fresh node's home is 128GB (SF9.2).
+
+import { CONFIG, DEBT_ENTRY, isDebtRun } from "../lib/config.js";
 
 const TARGET = -1e9;
 const GYM_COST_PER_SEC = 120 * 20;   // gym base cost x Powerhouse costMult
 const TICK_MS = 10_000;
-// Ticks in a row the balance may rise before the run is called off.
-const MAX_RISING_TICKS = 6;
+// Ticks in a row the balance may rise before it is worth a warning.
+const RISING_TICKS = 6;
+
+/** Hours from `money` to -$1b with `heads` in Powerhouse. Pure. */
+export function debtHours(money, heads) {
+  return Math.max(0, money - TARGET) / (GYM_COST_PER_SEC * heads) / 3600;
+}
 
 /** @param {NS} ns */
 export async function main(ns) {
   ns.disableLog("ALL");
-  const go = ns.args.includes("--go");
-  const dumpAt = ns.args.indexOf("--dump");
-  const dumpFaction = dumpAt >= 0 ? String(ns.args[dumpAt + 1] ?? "") : "";
-  const E = /** @type {any} */ (ns.enums);
-  const city = E.CityName.Sector12;
-  const gym = E.LocationName.Sector12PowerhouseGym;
-  const stat = E.GymType.strength;
-
   let sleeves = 0;
   try { sleeves = ns.sleeve.getNumSleeves(); } catch { /* no sleeves in this run */ }
-  const rate = GYM_COST_PER_SEC * (1 + sleeves);
-  const money = ns.getPlayer().money;
-  const hours = m => ((Math.max(0, m) + -TARGET) / rate / 3600).toFixed(1);
+  const heads = 1 + sleeves;
 
-  ns.tprint(`debt: $${ns.format.number(money)} in hand, ${sleeves} sleeves -> ~$${ns.format.number(rate)}/s at ${gym}.`);
-  ns.tprint(`debt: from here that is ~${hours(money)}h; from $0 it is ~${hours(0)}h. Income must be off (killall first).`);
-  if (!go) {
-    ns.tprint("debt: dry run - add --go to start, and --dump \"<faction>\" to donate everything first.");
+  if (!isDebtRun(ns.getResetInfo())) {
+    ns.tprint(`debt: ${heads} heads at Powerhouse Gym burn $${ns.format.number(GYM_COST_PER_SEC * heads)}/s: ` +
+      `~${debtHours(0, heads).toFixed(1)}h from $0 to -$1b, in a BN${DEBT_ENTRY.node} where nothing earns.`);
+    if (!ns.args.includes("--enter")) {
+      ns.tprint("debt: nothing changed. Add --enter to jump there now - that ENDS this node (no Source-File, its money and augs are gone).");
+      return;
+    }
+    ns.tprint(`debt: entering BN${DEBT_ENTRY.node} with hacknet servers, gang, corporation and Bladeburner disabled...`);
+    // Kills every script, this one included; the game then runs the callback.
+    ns.singularity.b1tflum3(DEBT_ENTRY.node, CONFIG.paths.debt,
+      /** @type {any} */ ({ ...DEBT_ENTRY.options, sourceFileOverrides: new Map() }));
     return;
   }
 
-  // Travel first: it costs money, and a balance below zero cannot pay for it.
-  try { if (ns.getPlayer().city !== city) ns.singularity.travelToCity(city); }
-  catch (e) { ns.tprint(`debt: could not travel to ${city}: ${String(e)}`); }
-  for (let i = 0; i < sleeves; i++) {
-    try { ns.sleeve.travel(i, city); } catch { /* already there, or cannot pay */ }
-  }
+  const E = /** @type {any} */ (ns.enums);
+  const gym = E.LocationName.Sector12PowerhouseGym;
+  const stat = E.GymType.strength;
 
-  if (dumpFaction) {
-    const all = Math.floor(ns.getPlayer().money);
-    let ok = false;
-    try { ok = all > 0 && ns.singularity.donateToFaction(dumpFaction, all); } catch { /* not unlocked */ }
-    ns.tprint(ok
-      ? `debt: donated $${ns.format.number(all)} to ${dumpFaction}.`
-      : `debt: could not donate to ${dumpFaction} (donations not unlocked there?) - carrying on with $${ns.format.number(all)} to burn.`);
-  }
-
-  // The income no script runs: gang tasks and corporation dividends.
-  let unassigned = 0;
-  try {
-    if (ns.gang.inGang()) {
-      for (const member of ns.gang.getMemberNames()) {
-        if (ns.gang.setMemberTask(member, "Unassigned")) unassigned++;
-      }
+  /** Everyone into the gym, re-issued only for whoever is not there. */
+  const enrol = () => {
+    let n = 0;
+    const there = w => w?.type === "CLASS" && w.location === gym;
+    try { if (there(ns.singularity.getCurrentWork()) || ns.singularity.gymWorkout(gym, stat, false)) n++; } catch { /* next tick */ }
+    for (let i = 0; i < sleeves; i++) {
+      try { if (there(ns.sleeve.getTask(i)) || ns.sleeve.setToGymWorkout(i, gym, stat)) n++; } catch { /* next tick */ }
     }
-  } catch { /* no gang API in this run */ }
-  let dividendsOff = false;
-  try {
-    if (ns.corporation.hasCorporation()) {
-      ns.corporation.issueDividends(0);
-      dividendsOff = true;
-    }
-  } catch { /* private corporation (no dividends), or no corporation API */ }
-  ns.tprint(`debt: ${unassigned} gang members unassigned; corporation dividends ${dividendsOff ? "set to 0" : "untouched (none)"}.`);
+    return n;
+  };
 
-  let started = 0;
-  for (let i = 0; i < sleeves; i++) {
-    try { if (ns.sleeve.setToGymWorkout(i, gym, stat)) started++; } catch { /* shock, wrong city */ }
-  }
-  let self = false;
-  try { self = ns.singularity.gymWorkout(gym, stat, false); } catch { /* not in Sector-12 */ }
-  ns.tprint(`debt: ${started}/${sleeves} sleeves and ${self ? "you" : "NOT you"} are in the gym. Leave them there.`);
-  if (!self && started === 0) return;
+  ns.ui.openTail();
+  ns.tprint(`debt: ${enrol()}/${heads} in Powerhouse Gym, ~${debtHours(ns.getPlayer().money, heads).toFixed(1)}h to -$1b. ` +
+    "Leave everything alone: no driver, no crime, no hacking.");
 
   let last = ns.getPlayer().money;
   let rising = 0;
-  while (ns.getPlayer().money > TARGET) {
+  while (last > TARGET) {
     await ns.sleep(TICK_MS);
+    const n = enrol();
     const now = ns.getPlayer().money;
-    ns.print(`$${ns.format.number(now)} - ~${hours(now)}h to go`);
+    ns.print(`$${ns.format.number(now)} | ${n}/${heads} in the gym | ~${debtHours(now, heads).toFixed(1)}h to go`);
     rising = now > last ? rising + 1 : 0;
     last = now;
-    if (rising >= MAX_RISING_TICKS) {
-      stopAll(ns, sleeves);
-      ns.tprint(`debt: the balance rose for ${rising} checks in a row ($${ns.format.number(now)}) - some income is still on ` +
-        "(a script on another host, stock sales, a gang or corp this could not reach). Stopped; find it and run again.");
-      return;
+    if (rising === RISING_TICKS) {
+      ns.tprint(`debt: the balance is RISING ($${ns.format.number(now)}) - something is earning. Is another script running? (\`ps\`, \`killall\`, then run this again.)`);
     }
   }
-  // The game checks achievements every few seconds; give it one look before
-  // anything can earn the balance back.
-  await ns.sleep(TICK_MS);
-  stopAll(ns, sleeves);
-  ns.tprint("debt: $1b in debt reached - \"Massive debt\" should have popped. Restart the bot: killall; run /early/driver.js");
-}
-
-/** Out of the gym: the player and every sleeve. @param {NS} ns @param {number} sleeves */
-function stopAll(ns, sleeves) {
-  try { ns.singularity.stopAction(); } catch { /* nothing to stop */ }
-  for (let i = 0; i < sleeves; i++) {
-    try { ns.sleeve.setToIdle(i); } catch { /* fine */ }
-  }
+  // Everyone stays in the gym: the balance only sinks further, so the game's own
+  // check (about once a second) cannot miss it.
+  ns.tprint(`debt: $${ns.format.number(last)} - "Massive debt" should have popped. That was the last one.`);
 }

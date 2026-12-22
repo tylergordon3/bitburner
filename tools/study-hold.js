@@ -1,7 +1,8 @@
 // tools/study-hold.js
 //
-// "Intelligence 255" and, with --debt, "Massive debt" ($1b in debt) in ONE hold
-// at the end of a run that has nothing left to buy. Verified in bitburner-src
+// "Intelligence 255" in one hold at the end of a run that has nothing left to
+// buy. ($1b of debt is tools/debt.js: a node with hacknet servers cannot get
+// there - their overflowing hashes sell themselves.) Verified in bitburner-src
 // v3.0.2:
 //   - A university class gives 0.01 int exp a second x the venue's expMult
 //     (ZB Institute: 4) x the "Improve Studying" hash multiplier (1 + 0.2 a
@@ -14,43 +15,29 @@
 //   - Improve Studying costs 50 x (level + 1) hashes a level and is wiped by an
 //     augmentation install (as is the hacknet fleet), so the whole hold is ONE
 //     aug cycle, after the last install, with the fleet already bought.
-//   - Classes charge per cycle with no balance check (the one way below $0), and
-//     the hospital bill is capped at 10% of money (Hospital.ts) - so the debt
-//     comes from the same classes: ZB Algorithms is $1,600 a second a head.
-//     With income off, from $0, nine heads reach -$1b in ~19h; intelligence
-//     usually gets there first (minutes to a few hours with a big fleet).
 //
-// Run (on home, after killall - nothing else may spend hashes or earn money):
+// Run (on home, after killall - nothing else may spend hashes):
 //   run tools/study-hold.js                    report and estimate, change nothing
 //   run tools/study-hold.js --go               intelligence only (free Computer Science)
-//   run tools/study-hold.js --go --debt        intelligence + debt (Algorithms; gang
-//                                              unassigned, corp dividends 0)
-//   run tools/study-hold.js --go --debt --dump "Daedalus"
-//                                              first donate ALL money to that faction
 //   ... --stop-helpers                         first stop every off-home helper (the
 //                                              batcher, gang, corp, hacknet, sleeves...)
 //   ... --then-driver                          start early/driver.js when done
 // Afterwards: killall; run /early/driver.js (or --then-driver does it).
 //
 // The trophy run (lib/blade-daemon.js) starts it by itself, in the daemon's
-// place: --go [--debt] --stop-helpers --then-driver. On finishing it writes
+// place: --go --stop-helpers --then-driver. On finishing it writes
 // CONFIG.trophy.holdMarkerFile ("done@<ms>"), so the daemon it restarts does not
 // start another hold.
 //
-// RAM: Singularity (travel, course, donate) + sleeve calls + hacknet hash calls,
-// plus gang and corporation.issueDividends (20GB) for --debt.
+// RAM: Singularity (travel, course) + sleeve calls + hacknet hash calls.
 
 import { CONFIG, helperScripts } from "../lib/config.js";
 import { allServers } from "../lib/net.js";
 
 const UPGRADE = "Improve Studying";
 const TARGET_INT = 255;
-const DEBT_TARGET = -1e9;
 const TICK_MS = 10_000;
 const ZB_EXP_MULT = 4;
-const ZB_COST_MULT = 5;
-const ALGORITHMS_COST = 320;   // per second, before the venue's costMult
-const TRAVEL_COST = 200e3;
 const RATE_WINDOW_MS = 5 * 60 * 1_000;
 
 /** Person.calculateSkill with mult 1 (intelligence has no multiplier). */
@@ -92,16 +79,13 @@ export function studyEtaHours(s) {
 export async function main(ns) {
   ns.disableLog("ALL");
   const go = ns.args.includes("--go");
-  const debt = ns.args.includes("--debt");
-  const dumpAt = ns.args.indexOf("--dump");
-  const dumpFaction = dumpAt >= 0 ? String(ns.args[dumpAt + 1] ?? "") : "";
   const stopHelpers = ns.args.includes("--stop-helpers");
   const thenDriver = ns.args.includes("--then-driver");
   const marker = CONFIG.trophy.holdMarkerFile;
   const E = /** @type {any} */ (ns.enums);
   const city = E.CityName.Volhaven;
   const uni = E.LocationName.VolhavenZBInstituteOfTechnology;
-  const course = debt ? E.UniversityClassType.algorithms : E.UniversityClassType.computerScience;
+  const course = E.UniversityClassType.computerScience;
 
   const noSleeveExp = ns.getResetInfo().bitNodeOptions?.disableSleeveExpAndAugmentation === true;
   let sleeves = 0;
@@ -121,9 +105,7 @@ export async function main(ns) {
   };
   const level = () => { try { return ns.hacknet.getHashUpgradeLevel(/** @type {any} */ (UPGRADE)); } catch { return 0; } };
   const hashes = () => { try { return ns.hacknet.numHashes(); } catch { return 0; } };
-  const intExp = () => ns.getPlayer().exp.intelligence;
   const target = intExpFor(TARGET_INT);
-  const burn = ALGORITHMS_COST * ZB_COST_MULT * (1 + sleeves);
 
   const report = () => {
     const p = ns.getPlayer();
@@ -132,13 +114,11 @@ export async function main(ns) {
       `${UPGRADE} level ${level()}, ${ns.format.number(hashes())} hashes, ${ns.format.number(hashRate())} hashes/s from ` +
       `${(() => { try { return ns.hacknet.numNodes(); } catch { return 0; } })()} servers; ${heads().toFixed(2)} heads in class` +
       `${noSleeveExp ? " (this run gives sleeves no exp - the player alone)" : ""}.`);
-    ns.tprint(`study-hold: ~${Number.isFinite(eta) ? eta.toFixed(1) : ">200"}h to intelligence ${TARGET_INT} at today's hash rate.` +
-      (debt ? ` Debt: $${ns.format.number(p.money)} in hand, ~$${ns.format.number(burn)}/s in class -> ` +
-        `~${((Math.max(0, p.money) - DEBT_TARGET) / burn / 3600).toFixed(1)}h to -$1b.` : ""));
+    ns.tprint(`study-hold: ~${Number.isFinite(eta) ? eta.toFixed(1) : ">200"}h to intelligence ${TARGET_INT} at today's hash rate.`);
   };
   report();
   if (!go) {
-    ns.tprint("study-hold: dry run - add --go to start (--debt for the debt too, --dump \"<faction>\" to donate everything first).");
+    ns.tprint("study-hold: dry run - add --go to start.");
     return;
   }
   /** Done: the marker for the trophy daemon, then the bot back if asked. */
@@ -147,7 +127,7 @@ export async function main(ns) {
     ns.tprint(`study-hold: ${msg}${thenDriver ? " Restarting the bot." : " Restart the bot: killall; run /early/driver.js"}`);
     if (thenDriver) ns.spawn(CONFIG.paths.driver, { threads: 1, spawnDelay: 2_000 });
   };
-  if (!debt && ns.getPlayer().skills.intelligence >= TARGET_INT) {
+  if (ns.getPlayer().skills.intelligence >= TARGET_INT) {
     finish(`intelligence is already ${TARGET_INT}+.`);
     return;
   }
@@ -176,30 +156,6 @@ export async function main(ns) {
   catch (e) { ns.tprint(`study-hold: could not travel to ${city}: ${String(e)}`); }
   for (let i = 0; i < sleeves; i++) {
     try { if (ns.sleeve.getSleeve(i).city !== city) ns.sleeve.travel(i, city); } catch { /* cannot pay */ }
-  }
-
-  if (debt) {
-    // Give the cash away: at the end of a trophy run it is far more than classes
-    // could ever burn. The named faction first, else any joined one that takes
-    // donations (150 favor - every faction after a run of installs).
-    const all = Math.floor(ns.getPlayer().money);
-    if (all > 0) {
-      const tries = [...(dumpFaction ? [dumpFaction] : []), ...(ns.getPlayer().factions ?? [])];
-      let to = "";
-      for (const f of tries) {
-        try { if (ns.singularity.donateToFaction(/** @type {any} */ (f), all)) { to = f; break; } } catch { /* not unlocked */ }
-      }
-      ns.tprint(to ? `study-hold: donated $${ns.format.number(all)} to ${to}.`
-        : `study-hold: no faction took a donation - carrying on with $${ns.format.number(all)} to burn.`);
-    }
-    // The income no script runs: gang tasks and corporation dividends.
-    let unassigned = 0;
-    try {
-      if (ns.gang.inGang()) for (const m of ns.gang.getMemberNames()) if (ns.gang.setMemberTask(m, "Unassigned")) unassigned++;
-    } catch { /* no gang API in this run */ }
-    let dividendsOff = false;
-    try { if (ns.corporation.hasCorporation()) { ns.corporation.issueDividends(0); dividendsOff = true; } } catch { /* private / none */ }
-    ns.tprint(`study-hold: ${unassigned} gang members unassigned; corporation dividends ${dividendsOff ? "set to 0" : "untouched (none)"}.`);
   }
 
   /** Everyone into class, re-issued only where someone is not already in it. */
@@ -247,9 +203,6 @@ export async function main(ns) {
 
   /** @type {{t: number, exp: number}[]} */
   const samples = [];
-  let lastMoney = ns.getPlayer().money;
-  let risingWarned = false;
-  let rising = 0;
   for (;;) {
     buyLevels();
     enrol();
@@ -261,28 +214,16 @@ export async function main(ns) {
     const rate = span > 0 ? (p.exp.intelligence - samples[0].exp) / span : 0;
     const left = Math.max(0, target - p.exp.intelligence);
     const intDone = p.skills.intelligence >= TARGET_INT;
-    const debtDone = !debt || p.money <= DEBT_TARGET;
     ns.print(`int ${p.skills.intelligence} (${ns.format.number(p.exp.intelligence)}), ${ns.format.number(rate)}/s` +
       `${intDone ? "" : `, ~${rate > 0 ? (left / rate / 3600).toFixed(1) : "?"}h left`}, ` +
-      `${UPGRADE} ${level()}, $${ns.format.number(p.money)}`);
+      `${UPGRADE} ${level()}`);
 
-    if (debt) {
-      rising = p.money > lastMoney ? rising + 1 : 0;
-      lastMoney = p.money;
-      if (rising >= 6 && !risingWarned) {
-        risingWarned = true;
-        ns.tprint(`study-hold: the balance rose ${rising} checks in a row ($${ns.format.number(p.money)}) - some income is ` +
-          "still on (a script on another host, stocks, a gang or corp). Intelligence carries on; find it for the debt.");
-      }
-    }
-    if (intDone && debtDone) break;
+    if (intDone) break;
     await ns.sleep(TICK_MS);
   }
-  // The game checks achievements about once a second; give it a look before
-  // anything can earn the balance back.
+  // The game checks achievements about once a second; give it a look.
   await ns.sleep(TICK_MS);
   try { ns.singularity.stopAction(); } catch { /* nothing to stop */ }
   for (let i = 0; i < sleeves; i++) { try { ns.sleeve.setToIdle(i); } catch { /* fine */ } }
-  finish(`done - intelligence ${ns.getPlayer().skills.intelligence}` +
-    `${debt ? `, $${ns.format.number(ns.getPlayer().money)}` : ""}.`);
+  finish(`done - intelligence ${ns.getPlayer().skills.intelligence}.`);
 }

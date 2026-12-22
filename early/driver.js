@@ -14,7 +14,7 @@
 // safe to import by contrast - it has no Netscript calls at all.
 
 import { allServers, root, sameScript } from "../lib/net.js";
-import { CONFIG, forReset, helperScripts } from "../lib/config.js";
+import { CONFIG, forReset, helperScripts, isDebtRun } from "../lib/config.js";
 import { inGangSafe } from "../lib/ns-utils.js";
 import { giftStatus } from "../lib/stanek-logic.js";
 
@@ -300,6 +300,14 @@ export async function main(ns) {
 
   const reset = ns.getResetInfo();
   const node = reset.currentNode;
+  // The "Massive debt" entry: the bot would earn, which is the one thing that run
+  // must not do. Its own script instead (tools/debt.js), and nothing else.
+  if (isDebtRun(reset)) {
+    const pid = ns.run(P.debt, { threads: 1, preventDuplicates: true });
+    ns.tprint(pid ? `This is the $1b-debt run: started ${P.debt} instead of the bot.`
+      : `This is the $1b-debt run: ${P.debt} is already running (or has no room - \`killall\` first). The bot stays off.`);
+    return;
+  }
   // forReset, not forNode(node): a node entered as a CHALLENGE run (see
   // CHALLENGE in lib/config.js) is played with an overlay that this script is
   // the first to act on - a different daemon to hand off to, and none of the

@@ -296,7 +296,7 @@ the daemon starts them again from the files now on `home`.
 | `run tools/kill-helpers.js all` | Stops every helper the daemon can place off `home`. The daemon relaunches what it needs on its next tick |
 | `run tools/corp-status.js` | What the corporation owns, what it can afford and what it is blocked on. It uses the corporation API, so it needs a lot of RAM |
 | `run tools/exploits.js` | Earns the developers' hidden "exploits" (Source-File -1); see [ACHIEVEMENTS.md](ACHIEVEMENTS.md) |
-| `run tools/debt.js` | Dry run of the "$1b in debt" achievement; does nothing without `--go` |
+| `run tools/debt.js` | Dry run of the "$1b in debt" achievement; changes nothing without `--enter`, which ends the node you are in |
 
 The first four are read-only except `kill-helpers.js`, which only kills scripts. The last two
 change things on purpose; read ACHIEVEMENTS.md before running them. The `offline/` folder holds

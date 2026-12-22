@@ -58,9 +58,7 @@ test("trophy phases: build until NeuroFlux 255 is installed", () => {
 
 test("trophy phases: the hold waits for hacking and the bank, each within its patience", () => {
   const f = { ...base, nfLevel: 255, finaleSince: base.now };
-  // Both met: hold, with the debt.
-  const ready = trophyPhase({ ...f, hacking: 100_000, skillPoints: 100_000 }, T);
-  assert.deepEqual([ready.phase, ready.debt], ["hold", true]);
+  assert.equal(trophyPhase({ ...f, hacking: 100_000, skillPoints: 100_000 }, T).phase, "hold");
   // Hacking met, bank short: finale until bankWaitMs.
   const banking = { ...f, hacking: 120_000, skillPoints: 40_000 };
   assert.equal(trophyPhase(banking, T).phase, "finale");
@@ -69,16 +67,16 @@ test("trophy phases: the hold waits for hacking and the bank, each within its pa
   const hackShort = { ...f, hacking: 90_000, skillPoints: 100_000 };
   assert.equal(trophyPhase(hackShort, T).phase, "finale");
   assert.equal(trophyPhase({ ...hackShort, now: f.finaleSince + T.hackingWaitMs }, T).phase, "hold");
-  // Debt already held: the hold is for intelligence only.
-  assert.equal(trophyPhase({ ...f, hacking: 1e5, skillPoints: 1e5, held: new Set([TROPHY.debt]) }, T).debt, false);
 });
 
-test("trophy phases: no second hold - marker done, or both its achievements held", () => {
+test("trophy phases: no second hold, and the debt is left to its own entry", () => {
   const f = { ...base, nfLevel: 255, finaleSince: base.now, hacking: 1e5, skillPoints: 1e5 };
-  assert.equal(trophyPhase({ ...f, holdDone: true }, T).phase, "done");
+  assert.equal(trophyPhase({ ...f, holdDone: true }, T).phase, "debt");
   assert.equal(trophyPhase({ ...f, intelligence: 255, held: new Set([TROPHY.debt]) }, T).phase, "done");
-  // Intelligence alone is not enough while the debt is missing.
-  assert.equal(trophyPhase({ ...f, intelligence: 255 }, T).phase, "hold");
+  // The live state of 2026-12-21 in a fresh BN1: everything but the debt held.
+  // It used to answer "hold" and study for a debt that node can never reach.
+  const all = new Set([TROPHY.neuroFlux, TROPHY.hacking, TROPHY.bank, TROPHY.intelligence]);
+  assert.equal(trophyPhase({ ...base, hacking: 99, intelligence: 313, skillPoints: null, held: all }, T).phase, "debt");
   // Hold done but the bank still short: the finale goes on (no installs).
   assert.equal(trophyPhase({ ...f, skillPoints: 5, holdDone: true }, T).phase, "finale");
 });

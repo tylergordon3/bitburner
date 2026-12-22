@@ -9,6 +9,11 @@ New to the game? Read [GUIDE.md](GUIDE.md) first.
 
 ## Where things stand
 
+> **2026-12-21: 97 of the 98 Steam achievements held.** The trophy run in BN1 brought NeuroFlux
+> 255, Power Overwhelming, the skill-point bank and Smart! within a day and a half. Left:
+> **Massive debt**, which needs a node of its own: `run /tools/debt.js --enter` (~13h) - see
+> One-offs for why an ordinary node never gets there.
+
 > **2026-12-19: 92 of the 98 Steam achievements held** (94 in game). SF12 is at 50, so the
 > BN12 challenge is done and every node starts on NeuroFlux 50; BN1, 3, 7 and 9 challenges
 > are done too (BN9 ended on hacking at 125h, so its skill-point bank never happened). Left,
@@ -263,7 +268,7 @@ engine, [`lib/blade-daemon.js`](../lib/blade-daemon.js)):
 | --- | --- | --- |
 | build | An ordinary run with the corporation as the engine (its $150b seed held for early, the growth loop on) and the ordinary install policy. Bladeburner runs beside the aug flow on The Blade's Simulacrum (SF7.3). Once no real aug is left, NeuroFlux's reputation is bribed with corp funds (`augs.install.neuroFluxBribe`: 40 levels ahead, and for the whole way to 255) and the levels install in batches. | Neuroflux is love... |
 | finale | NeuroFlux 255 installed: no more installs or aug buying. The hacknet fleet is bought out, every hash goes to Improve Studying (no cap), you study at ZB, and Operation Daedalus stays held, so Bladeburner skill points bank (`bladeburner.skillPointBank`). | Power Overwhelming (every hacking aug + NeuroFlux 255 is ~x370: ~2.4m hacking exp), You should really spend those... |
-| hold | Once hacking 100,000 and the bank are in (each waited for at most `trophy.hackingWaitMs` / `bankWaitMs`), the daemon hands over to `tools/study-hold.js --go --debt --stop-helpers --then-driver`: helpers stopped, all cash donated, gang and dividends off, you and every sleeve in ZB Algorithms until intelligence 255 and -$1b, then the bot restarts itself. | Smart!, Massive debt |
+| hold | Once hacking 100,000 and the bank are in (each waited for at most `trophy.hackingWaitMs` / `bankWaitMs`), the daemon hands over to `tools/study-hold.js --go --stop-helpers --then-driver`: helpers stopped, you and every sleeve in class at ZB until intelligence 255, then the bot restarts itself. | Smart! |
 
 Estimates (mine, unmeasured): build ~8-12h (BN12's corp solved money in 6-8h), finale a few
 hours unless the bank needs longer (up to 24h before the hold goes ahead without it; the
@@ -290,7 +295,7 @@ anything.
 
 | Achievement | How |
 | --- | --- |
-| Massive debt ($1b in debt) | Classes charge without checking your balance. `run tools/debt.js` (dry run) explains; `--go` unassigns the gang, sets corporation dividends to 0 (income `killall` does not stop), and puts you and every sleeve in Powerhouse Gym - about 13 hours with eight sleeves. It gives up if the balance keeps rising. End of a node, FINISH off - the BN10 challenge's manual finish is the natural slot. |
+| Massive debt ($1b in debt) | Classes are the only thing that charges without checking your balance: you and eight sleeves in Powerhouse Gym burn $21,600/s, ~13 hours. Nothing may earn meanwhile, and in an ordinary node something always does: SF9.3 starts each one with a free hacknet server, and once the hash store is full the game sells the overflow for cash by itself. So `run /tools/debt.js --enter` jumps (b1t_flum3, ending the node you are in) to a BN1 with hacknet servers, gang, corporation and Bladeburner disabled, and starts itself there. `early/driver.js` recognises that run and leaves the bot off. |
 | IPvGO anticheat | Get ejected for cheating: a failed cheat, after any earlier cheat attempt in the same game, has a 10% chance. The cheat API needs SF14.2, or BN14 with SF14.1 already held (`checkCheatApiAccess`) - so not in a first BN14 run, and never in the BN14 challenge run (a cheat voids it). The `[14, 3]` run, or any node after it. Not automated. |
 | The Void | In the game since v3.0.2; not a Steam achievement. `run tools/void.js`. The Void is a location with no city that grants it when its page opens; `singularity.goToLocation("The Void")` opens it from anywhere. By hand: Ishima > "0x6C1" (the glitch), wait about 25 seconds. |
 | UNACHIEVABLE | Edit the save - see the note in section 1. |

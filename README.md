@@ -738,8 +738,8 @@ back on re-places the managers on the next daemon tick.
 
 - [`tools/exploits.js`](tools/exploits.js) (1.6GB) earns the Source-File -1 exploits a
   script can earn and sets up the ones that need a click; `--reality` arms the debugger
-  one. [`tools/debt.js`](tools/debt.js) is the "$1b in debt" achievement (dry run without
-  `--go`).
+  one. [`tools/debt.js`](tools/debt.js) is the "$1b in debt" achievement (`--enter`
+  jumps to a BN1 where nothing earns).
 - [`offline/`](offline/) holds Node tools that work on save FILES, outside the game:
   `node offline/achievements.mjs` lists what is missing from the newest save, and
   `node offline/edit-save.mjs` writes an edited COPY of a save for the EditSaveFile
